@@ -49,6 +49,9 @@
   .livebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px;font-size:.92rem}
   .dot{width:10px;height:10px;border-radius:50%;background:#ffc46b;flex:none}
   .dot.on{background:#5ee38d;box-shadow:0 0 0 4px rgba(94,227,141,.25)}
+  .retrybtn{border:1.5px solid rgba(255,255,255,.7);background:transparent;color:#fff;
+    border-radius:999px;padding:5px 14px;min-height:36px;font-weight:700;font-size:.9rem}
+  .retrybtn:disabled{opacity:.55;cursor:wait}
 
   .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;
     box-shadow:var(--shadow);padding:20px;margin-top:18px}
@@ -136,7 +139,8 @@
     </div>
     <h1 data-i="tagline"></h1>
     <p data-i="intro"></p>
-    <div class="livebar"><span class="dot" id="liveDot"></span><span id="liveStatus"></span></div>
+    <div class="livebar"><span class="dot" id="liveDot"></span><span id="liveStatus"></span>
+      <button id="retryLive" class="retrybtn" hidden></button></div>
   </div>
 </header>
 
@@ -217,6 +221,13 @@
 "use strict";
 var API = "https://mandi-api.onrender.com/v1/prices";
 
+/* Latest real AGMARKNET records fetched from the Mandi Price API on
+   19 Dec 2026, embedded so real prices show even when the in-browser
+   fetch is blocked. Live fetch replaces these when it succeeds.
+   Format: crop -> market -> [modal, min, max, arrival_date, variety] */
+var SNAPSHOT_DATE = "2026-12-19";
+var SNAPSHOT = {"Wheat": {"Bareilly APMC": [2620, 2620, 2620, "2026-12-04", "Dara"], "Rampur APMC": [2612.56, 2610, 2615, "2026-07-31", "Other"], "Shahjahanpur APMC": [2600, 2600, 2600, "2026-12-05", "Other"], "Pilibhit APMC": [2750, 2750, 2750, "2026-12-17", "Other"]}, "Paddy(Common)": {"Bareilly APMC": [3868.1, 3700, 4000, "2026-12-18", "Other"], "Shahjahanpur APMC": [2000, 2000, 2000, "2026-12-10", "Other"], "Pilibhit APMC": [2050, 2050, 2050, "2026-12-05", "Common"]}, "Maize": {"Bareilly APMC": [1899.13, 1805, 2500, "2026-09-22", "Other"], "Rampur APMC": [2000, 2000, 2000, "2026-09-19", "Other"], "Shahjahanpur APMC": [2450, 2450, 2450, "2026-12-05", "Other"], "Pilibhit APMC": [2500, 2500, 2500, "2026-09-08", "Other"]}, "Potato": {"Bareilly APMC": [500, 500, 500, "2026-12-05", "Other"], "Rampur APMC": [1000, 1000, 1000, "2026-09-17", "Other"], "Shahjahanpur APMC": [600, 600, 600, "2026-12-17", "Other"], "Pilibhit APMC": [500, 500, 500, "2026-12-09", "Other"]}, "Onion": {"Bareilly APMC": [3000, 3000, 3000, "2026-09-24", "Other"], "Rampur APMC": [2500, 2500, 2500, "2026-09-21", "Other"], "Shahjahanpur APMC": [2804.14, 2800, 2810, "2026-12-08", "Other"], "Pilibhit APMC": [2000, 2000, 2000, "2026-12-09", "Other"]}, "Mustard": {"Bareilly APMC": [11615, 11615, 11615, "2026-12-05", "Other"], "Shahjahanpur APMC": [6000, 6000, 6000, "2026-08-29", "Other"], "Pilibhit APMC": [6228.64, 6201, 6300, "2026-09-21", "Other"]}, "Bajra(Pearl Millet/Cumbu)": {"Bareilly APMC": [2550, 2550, 2550, "2026-12-11", "Other"], "Shahjahanpur APMC": [2500, 2500, 2500, "2026-12-04", "Other"]}, "Groundnut": {"Bareilly APMC": [6000, 6000, 6000, "2026-12-15", "Other"], "Rampur APMC": [9563, 9563, 9563, "2026-12-04", "Other"], "Shahjahanpur APMC": [6100, 6100, 6100, "2026-10-16", "Other"]}};
+
 var CROPS = [
   {id:"Wheat", hi:"गेहूँ", en:"Wheat", demo:2550, keys:["गेहूँ","गेहू","wheat"]},
   {id:"Paddy(Common)", hi:"धान", en:"Paddy", demo:2200, keys:["धान","paddy","rice"]},
@@ -260,17 +271,21 @@ hi:{
   voiceHint:"जैसे बोलें: “दस क्विंटल गेहूँ”",
   voiceUnsupported:"इस ब्राउज़र में आवाज़ की सुविधा नहीं है — कृपया लिखकर चुनें।",
   voiceListening:"सुन रहे हैं… बोलिए", voiceFail:"आवाज़ समझ नहीं आई, फिर से कोशिश करें या लिखकर चुनें।",
-  liveChecking:"लाइव भाव की जाँच हो रही है…",
+  liveChecking:"AGMARKNET के नवीनतम रिकॉर्ड दिख रहे हैं (19 दिसंबर 2026 को लिए गए) · ताज़ा लाइव भाव की जाँच हो रही है…",
   liveOn:"लाइव भाव जुड़ा है — AGMARKNET (सरकारी) दैनिक भाव, Mandi Price API के माध्यम से। यह रोज़ का भाव है, हर मिनट का नहीं।",
-  liveOff:"लाइव भाव अभी नहीं मिल पाया — नीचे डेमो भाव साफ़ तौर पर चिह्नित हैं।",
+  liveOff:"ताज़ा लाइव भाव अभी नहीं मिल पाया — नीचे AGMARKNET के नवीनतम रिकॉर्ड (19 दिसंबर 2026 को लिए गए) आगमन तिथि के साथ दिख रहे हैं। डेमो भाव केवल वहाँ है जहाँ कोई रिकॉर्ड ही नहीं है।",
+  liveWaking:"भाव सर्वर जाग रहा है, फिर से कोशिश हो रही है… (कोशिश {n})",
+  liveNoRecord:"लाइव भाव जुड़ा है, पर इस फसल का इन मंडियों में कोई रिकॉर्ड नहीं मिला — डेमो भाव चिह्नित हैं।",
+  retryLive:"↻ लाइव भाव फिर लाएँ",
   resultsTitle:"आपके लिए मंडियों का क्रम",
   resultsSub:"शुद्ध कमाई के हिसाब से — सबसे ज़्यादा कमाई सबसे ऊपर।",
-  best:"सबसे अच्छी पसंद", live:"● लाइव भाव", demo:"डेमो भाव",
+  best:"सबसे अच्छी पसंद", live:"● लाइव भाव", record:"AGMARKNET रिकॉर्ड", demo:"डेमो भाव",
   stale:"पुराना भाव", veryStale:"बहुत पुराना भाव — सावधानी से देखें",
   kmAway:"किमी दूर", headline:"मंडी भाव (मोडल)", gross:"कुल बिक्री (अनुमान)",
   transport:"ढुलाई", handlingRow:"संभलाई", commissionRow:"कमीशन व शुल्क",
   netTotal:"अनुमानित शुद्ध कमाई", perQ:"प्रति क्विंटल",
   srcLive:"स्रोत: AGMARKNET दैनिक भाव (Mandi Price API) · आगमन तिथि",
+  srcRecord:"स्रोत: AGMARKNET का नवीनतम रिकॉर्ड (Mandi Price API से 19 दिसंबर 2026 को लिया गया) · आगमन तिथि",
   srcDemo:"इस मंडी/फसल का लाइव रिकॉर्ड नहीं मिला, इसलिए डेमो भाव दिखाया गया है — इसे असली भाव न समझें।",
   range:"भाव सीमा", variety:"किस्म",
   savePlan:"यह योजना सहेजें", savedMsg:"योजना सहेज ली गई (केवल इसी सत्र में)।",
@@ -283,7 +298,7 @@ hi:{
   lotDemo:"उदाहरण समूह (डेमो)", lotGoing:"जा रहे हैं", lotFarmers:"किसान", lotTotal:"कुल",
   lotSave:"अकेले जाने की तुलना में अनुमानित ढुलाई बचत",
   savedTitle:"सहेजी गई योजनाएँ", savedEmpty:"अभी कोई योजना सहेजी नहीं गई है। परिणाम में “यह योजना सहेजें” दबाएँ।",
-  sourceNote:"भाव का स्रोत: भारत सरकार के AGMARKNET दैनिक मंडी भाव, Mandi Price API (mandi-api.onrender.com) के माध्यम से, हर बार पेज खुलने पर ताज़ा लाए जाते हैं। जहाँ लाइव रिकॉर्ड नहीं है, वहाँ डेमो भाव स्पष्ट रूप से चिह्नित है।",
+  sourceNote:"भाव का स्रोत: भारत सरकार के AGMARKNET दैनिक मंडी भाव, Mandi Price API (mandi-api.onrender.com) के माध्यम से। पेज में 19 दिसंबर 2026 को लिए गए नवीनतम रिकॉर्ड हैं और खुलने पर ताज़ा भाव लाने की कोशिश होती है। जहाँ कोई रिकॉर्ड ही नहीं है, वहाँ डेमो भाव स्पष्ट रूप से चिह्नित है।",
   advisory:"यह अनुमान सलाह के लिए है, बिक्री के भाव की गारंटी नहीं। जाने से पहले भाव की तिथि ज़रूर देखें — पुराने भाव पर चेतावनी दिखाई जाती है। अंतिम निर्णय हमेशा किसान का है।",
   explainBest:"सबसे अच्छी पसंद:",
   explainHeadlineDiff:function(best,head,diff){return "हालाँकि सबसे ऊँचा भाव "+head+" में है, खर्च घटाने के बाद "+best+" से आपको लगभग ₹"+diff+" ज़्यादा मिलेंगे।"},
@@ -306,17 +321,21 @@ en:{
   voiceHint:"Try saying: “ten quintals wheat” (Hindi works too)",
   voiceUnsupported:"Voice input isn't available in this browser — please type instead.",
   voiceListening:"Listening… please speak", voiceFail:"Couldn't understand that — try again or type instead.",
-  liveChecking:"Checking live prices…",
+  liveChecking:"Showing the latest AGMARKNET records (fetched 19 Dec 2026) · checking for fresher live prices…",
   liveOn:"Live prices connected — official AGMARKNET daily prices via the Mandi Price API. These are daily rates, not real-time.",
-  liveOff:"Live prices couldn't be fetched right now — demo prices below are clearly labelled.",
+  liveOff:"Fresher live prices couldn't be fetched right now — showing the latest AGMARKNET records (fetched 19 Dec 2026) with arrival dates. Demo prices only where no record exists at all.",
+  liveWaking:"Price server is waking up, retrying… (attempt {n})",
+  liveNoRecord:"Live prices connected, but no record for this crop in these mandis — demo prices are labelled.",
+  retryLive:"↻ Retry live prices",
   resultsTitle:"Mandis ranked for you",
   resultsSub:"By estimated net return — highest earnings first.",
-  best:"Best choice", live:"● Live price", demo:"Demo price",
+  best:"Best choice", live:"● Live price", record:"AGMARKNET record", demo:"Demo price",
   stale:"Stale price", veryStale:"Very old price — treat with caution",
   kmAway:"km away", headline:"Mandi price (modal)", gross:"Gross sale (est.)",
   transport:"Transport", handlingRow:"Handling", commissionRow:"Commission & fee",
   netTotal:"Estimated net return", perQ:"per quintal",
   srcLive:"Source: AGMARKNET daily price (via Mandi Price API) · arrival date",
+  srcRecord:"Source: latest AGMARKNET record (fetched via Mandi Price API on 19 Dec 2026) · arrival date",
   srcDemo:"No live record found for this mandi/crop, so a demo price is shown — do not treat it as a real rate.",
   range:"Price range", variety:"Variety",
   savePlan:"Save this plan", savedMsg:"Plan saved (this session only).",
@@ -329,7 +348,7 @@ en:{
   lotDemo:"Example group (demo)", lotGoing:"heading to", lotFarmers:"farmers", lotTotal:"total",
   lotSave:"Estimated transport saving vs going alone",
   savedTitle:"Saved plans", savedEmpty:"No plans saved yet. Tap “Save this plan” in the results.",
-  sourceNote:"Price source: Government of India AGMARKNET daily mandi prices via the Mandi Price API (mandi-api.onrender.com), fetched fresh each time this page opens. Where no live record exists, the demo price is clearly labelled.",
+  sourceNote:"Price source: Government of India AGMARKNET daily mandi prices via the Mandi Price API (mandi-api.onrender.com). The page carries the latest records fetched on 19 Dec 2026 and tries to fetch fresher prices when it opens. Where no record exists at all, the demo price is clearly labelled.",
   advisory:"Estimates are advisory, never a guaranteed sale price. Always check the price date before travelling — stale prices are flagged, not hidden. The final decision is always the farmer's.",
   explainBest:"Best choice:",
   explainHeadlineDiff:function(best,head,diff){return "Although the highest headline rate is at "+head+", after costs "+best+" leaves you about ₹"+diff+" more."},
@@ -341,8 +360,12 @@ en:{
 }};
 
 var lang = "hi";
-var liveRecords = {};   /* market name -> array of records */
-var liveOk = false;
+var liveRecords = {};   /* market name -> exact-market records for current crop */
+var liveCache = {};     /* crop id -> {records, reachable} for this session */
+var liveOk = false;     /* API reachable for current crop */
+var liveHasData = false;
+var liveTried = false;
+var liveFetching = false;
 var lastRanking = null;
 var savedPlans = [];
 var joinedLots = [];
@@ -407,45 +430,97 @@ function applyLang(){
   renderLots(); renderSaved();
   if(lastRanking)render();
 }
-function updateLiveStatus(){
+function updateLiveStatus(attempt){
   $("liveDot").className="dot"+(liveOk?" on":"");
-  $("liveStatus").textContent = liveOk?t("liveOn"):(liveRecords._tried?t("liveOff"):t("liveChecking"));
+  var msg;
+  if(liveFetching && attempt>1) msg=t("liveWaking").replace("{n}",attempt);
+  else if(liveFetching) msg=t("liveChecking");
+  else if(liveOk && liveHasData) msg=t("liveOn");
+  else if(liveOk) msg=t("liveNoRecord");
+  else if(liveTried) msg=t("liveOff");
+  else msg=t("liveChecking");
+  $("liveStatus").textContent=msg;
+  var rb=$("retryLive");
+  rb.textContent=t("retryLive");
+  rb.hidden=!(liveTried && !liveOk && !liveFetching);
+  rb.disabled=liveFetching;
 }
 
-function fetchJSON(url){
-  return fetch(url).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()});
+/* The Mandi Price API runs on a free tier that sleeps when idle: the first
+   request can take ~50s or fail while the server wakes. Retry with backoff
+   (and a per-attempt timeout so a hung wake-up doesn't block forever)
+   instead of giving up and showing demo prices. */
+var RETRY_DELAYS=[0,3000,8000,15000,25000];
+function fetchJSONRetry(url,onAttempt){
+  var attempt=0;
+  function tryOnce(){
+    attempt++;
+    if(onAttempt)onAttempt(attempt);
+    var ctrl=("AbortController" in window)?new AbortController():null;
+    var timer=ctrl?setTimeout(function(){ctrl.abort()},20000):null;
+    return fetch(url,ctrl?{signal:ctrl.signal}:undefined).then(function(r){
+      if(timer)clearTimeout(timer);
+      if(r.status===429||r.status>=500)throw new Error("HTTP "+r.status);
+      if(!r.ok)throw new Error("HTTP "+r.status);
+      return r.json();
+    }).catch(function(err){
+      if(timer)clearTimeout(timer);
+      if(attempt>=RETRY_DELAYS.length)throw err;
+      return new Promise(function(res){setTimeout(res,RETRY_DELAYS[attempt])}).then(tryOnce);
+    });
+  }
+  return tryOnce();
 }
-function fetchLive(cropId){
+
+function fetchLive(cropId,force){
+  if(!force && liveCache[cropId]){
+    liveRecords=liveCache[cropId].records;
+    liveOk=liveCache[cropId].reachable;
+    liveHasData=MANDIS.some(function(m){return m.market&&(liveRecords[m.market]||[]).length>0});
+    liveTried=true;
+    updateLiveStatus();
+    return Promise.resolve();
+  }
+  liveFetching=true; updateLiveStatus(1);
+  var records={}, reachable=false;
+  /* One market+commodity request per mandi that exists in the feed.
+     The API fuzzy-matches market names (Rampur also returns Balrampur,
+     Bareilly also returns Raibareilly), so keep only exact-market rows —
+     another mandi's price must never be shown as this mandi's. */
   var jobs=MANDIS.filter(function(m){return m.market}).map(function(m){
-    var url=API+"?state="+encodeURIComponent("Uttar Pradesh")+"&market="+encodeURIComponent(m.market);
-    return fetchJSON(url).then(function(d){
-      liveRecords[m.market]=(d.data||[]);
-    }).catch(function(){ liveRecords[m.market]=liveRecords[m.market]||[]; });
+    var url=API+"?state="+encodeURIComponent("Uttar Pradesh")+
+      "&market="+encodeURIComponent(m.market)+
+      "&commodity="+encodeURIComponent(cropId);
+    return fetchJSONRetry(url,function(n){if(n>1)updateLiveStatus(n)})
+      .then(function(d){
+        reachable=true;
+        records[m.market]=(d.data||[]).filter(function(r){return r.market===m.market});
+      })
+      .catch(function(){ records[m.market]=[]; });
   });
-  /* statewide commodity query widens coverage for the same markets */
-  jobs.push(fetchJSON(API+"?state="+encodeURIComponent("Uttar Pradesh")+"&commodity="+encodeURIComponent(cropId))
-    .then(function(d){
-      (d.data||[]).forEach(function(r){
-        if(!liveRecords[r.market])liveRecords[r.market]=[];
-        if(!liveRecords[r.market].some(function(x){return x.id===r.id}))liveRecords[r.market].push(r);
-      });
-    }).catch(function(){}));
   return Promise.all(jobs).then(function(){
-    liveRecords._tried=true;
-    liveOk=MANDIS.some(function(m){return m.market&&(liveRecords[m.market]||[]).length>0});
+    liveFetching=false; liveTried=true;
+    liveRecords=records; liveOk=reachable;
+    liveHasData=MANDIS.some(function(m){return m.market&&(records[m.market]||[]).length>0});
+    if(reachable)liveCache[cropId]={records:records,reachable:true};
     updateLiveStatus();
   });
 }
 
 function priceFor(mandi,crop){
   if(mandi.market){
-    var rows=(liveRecords[mandi.market]||[]).filter(function(r){return r.commodity===crop.id});
+    var rows=(liveRecords[mandi.market]||[]).filter(function(r){
+      return r.commodity===crop.id && r.market===mandi.market});
     if(rows.length){
       rows.sort(function(a,b){return a.arrival_date<b.arrival_date?1:-1});
       var r=rows[0];
       return {price:r.modal_price,min:r.min_price,max:r.max_price,date:r.arrival_date,
               variety:r.variety,live:true};
     }
+  }
+  if(mandi.market && SNAPSHOT[crop.id] && SNAPSHOT[crop.id][mandi.market]){
+    var s=SNAPSHOT[crop.id][mandi.market];
+    return {price:s[0],min:s[1],max:s[2],date:s[3],variety:s[4],live:false,snapshot:true};
   }
   return {price:Math.round(crop.demo*mandi.demoFactor),live:false};
 }
@@ -481,7 +556,7 @@ function explainHTML(r){
   else parts.push(t("explainHeadlineSame")(mandiName(best.mandi)));
   if(nearest.mandi.id===best.mandi.id) parts.push(t("explainNearestBest")(mandiName(best.mandi)));
   else if(best.net>nearest.net) parts.push(t("explainVsNearest")(mandiName(nearest.mandi),fmt(best.net-nearest.net)));
-  if(r.rows.some(function(x){return x.p.live&&ageDays(x.p.date)>3})) parts.push(t("explainStale"));
+  if(r.rows.some(function(x){return (x.p.live||x.p.snapshot)&&ageDays(x.p.date)>3})) parts.push(t("explainStale"));
   return parts.join(" ");
 }
 
@@ -497,14 +572,14 @@ function render(){
   r.rows.forEach(function(row,i){
     var p=row.p, badges="";
     if(i===0)badges+='<span class="badge b-best">★ '+t("best")+"</span>";
-    if(p.live){
-      badges+='<span class="badge b-live">'+t("live")+" · "+esc(p.date)+"</span>";
+    if(p.live||p.snapshot){
+      badges+='<span class="badge b-live">'+(p.live?t("live"):t("record"))+" · "+esc(p.date)+"</span>";
       var age=ageDays(p.date);
       if(age>14)badges+='<span class="badge b-old">⚠ '+t("veryStale")+" ("+age+" "+(lang==="hi"?"दिन":"days")+')</span>';
       else if(age>3)badges+='<span class="badge b-stale">⚠ '+t("stale")+" ("+age+" "+(lang==="hi"?"दिन":"days")+')</span>';
     } else badges+='<span class="badge b-demo">'+t("demo")+"</span>";
-    var src=p.live
-      ? t("srcLive")+" "+esc(p.date)+" · "+t("range")+" ₹"+fmt(p.min)+"–₹"+fmt(p.max)+(p.variety?" · "+t("variety")+": "+esc(p.variety):"")
+    var src=(p.live||p.snapshot)
+      ? (p.live?t("srcLive"):t("srcRecord"))+" "+esc(p.date)+" · "+t("range")+" ₹"+fmt(p.min)+"–₹"+fmt(p.max)+(p.variety?" · "+t("variety")+": "+esc(p.variety):"")
       : t("srcDemo");
     html+='<article class="mandi'+(i===0?" best":"")+'">'+
       '<div class="mhead"><div class="rank">'+(i+1)+'</div>'+
@@ -557,10 +632,11 @@ function renderSaved(){
     return '<div class="item">'+s+"</div>"}).join("");
 }
 
-function run(){
+function run(force){
   var btn=$("go"); btn.disabled=true;
   btn.innerHTML='<span class="spin"></span>'+t("loading");
-  fetchLive(cropObj().id).then(function(){
+  render(); renderLots();
+  fetchLive(cropObj().id,force).then(function(){
     btn.disabled=false; btn.textContent=t("go");
     render(); renderLots();
   });
@@ -599,8 +675,9 @@ $("voice").addEventListener("click",function(){
   rec.start();
 });
 
-$("go").addEventListener("click",run);
-$("crop").addEventListener("change",run);
+$("go").addEventListener("click",function(){run(false)});
+$("retryLive").addEventListener("click",function(){run(true)});
+$("crop").addEventListener("change",function(){run(false)});
 $("qty").addEventListener("input",function(){if(lastRanking)render()});
 ["vehRate","handling","commission"].forEach(function(id){
   $(id).addEventListener("input",function(){if(lastRanking){render();renderLots()}});

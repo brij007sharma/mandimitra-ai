@@ -21,7 +21,7 @@ Most Indian operational holdings are small, so a higher quoted price at a farthe
 
 ## Data
 
-Prices are daily AGMARKNET modal prices accessed through the keyless Mandi Price API (`https://mandi-api.onrender.com/v1/prices?state=Uttar%20Pradesh&commodity=<Commodity>`), shown with source and arrival date. These are daily, not real-time. Moradabad and any crop/mandi without a live record show a clearly labelled demo price; stale prices are flagged rather than hidden. Estimates are advisory, never a guaranteed sale price — the farmer always decides.
+Prices are daily AGMARKNET modal prices accessed through the keyless Mandi Price API (`https://mandi-api.onrender.com/v1/prices?state=Uttar%20Pradesh&commodity=<Commodity>`), shown with source and arrival date. These are daily, not real-time. The page attempts a live fetch on open and also embeds the latest records fetched on 19 December 2026, labelled with their arrival dates, so real prices show even if the fetch is blocked. Moradabad and any crop/mandi without a record show a clearly labelled demo price; stale prices are flagged rather than hidden. Estimates are advisory, never a guaranteed sale price — the farmer always decides.
 
 ## Differentiation
 
@@ -29,7 +29,7 @@ AGMARKNET publishes prices and e-NAM enables digital trade. MandiMitra complemen
 
 ## Run locally
 
-Open `index.html` in any modern browser. No build step or API key is required; live prices are fetched client-side, with a labelled demo fallback if the fetch fails.
+Open `index.html` in any modern browser. No build step or API key is required; the page attempts a client-side live fetch, with embedded latest AGMARKNET records (19 Dec 2026) shown if the fetch fails, and labelled demo prices only where no record exists.
 
 ## What's next
 
