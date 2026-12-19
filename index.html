@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>MandiMitra AI — मंडी मित्र</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Hind:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f2f6ef; --surface:#ffffff; --ink:#17251a; --muted:#5a6b5e;
+    --green:#14532d; --green2:#1d6b3c; --leaf:#e3efe0; --marigold:#e8890c;
+    --marigold-soft:#fdf0dc; --line:#d8e2d4; --amber:#9a6206; --amber-bg:#fdf3d7;
+    --red:#a4261f; --red-bg:#fbe7e4; --live:#0e6b34; --live-bg:#dff2e2;
+    --shadow:0 2px 10px rgba(20,60,35,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0e1710; --surface:#18241b; --ink:#e9f2e8; --muted:#a7bba9;
+      --green:#0f3d22; --green2:#2c8a50; --leaf:#1e3324; --marigold:#f59e2c;
+      --marigold-soft:#33270f; --line:#2a3d2e; --amber:#f2c14e; --amber-bg:#38300f;
+      --red:#ff9d94; --red-bg:#3d1a16; --live:#7fe0a3; --live-bg:#14351f;
+      --shadow:0 2px 10px rgba(0,0,0,.35); }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Hind",system-ui,sans-serif;font-size:17px;line-height:1.5;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+  h1,h2,h3,.display{font-family:"Baloo 2","Hind",sans-serif;line-height:1.2}
+  button,select,input{min-height:44px;font:inherit}
+  button{cursor:pointer}
+  .wrap{max-width:880px;margin:0 auto;padding:0 16px 48px}
+
+  header{background:linear-gradient(150deg,var(--green),var(--green2));color:#fff;
+    padding:26px 0 30px;margin-bottom:-18px}
+  header .wrap{padding-bottom:0}
+  .toprow{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .brand{font-family:"Baloo 2",sans-serif;font-weight:800;font-size:1.35rem;letter-spacing:.2px}
+  .brand span{color:#ffc46b}
+  .langtoggle{display:flex;background:rgba(255,255,255,.16);border-radius:999px;padding:3px}
+  .langtoggle button{border:0;background:transparent;color:#fff;border-radius:999px;
+    padding:6px 16px;min-height:38px;font-weight:600}
+  .langtoggle button[aria-pressed="true"]{background:#fff;color:var(--green)}
+  header h1{font-size:clamp(1.7rem,5.5vw,2.6rem);margin:18px 0 6px;font-weight:800}
+  header p{margin:0;color:#dcefe0;max-width:34rem}
+  .livebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px;font-size:.92rem}
+  .dot{width:10px;height:10px;border-radius:50%;background:#ffc46b;flex:none}
+  .dot.on{background:#5ee38d;box-shadow:0 0 0 4px rgba(94,227,141,.25)}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;
+    box-shadow:var(--shadow);padding:20px;margin-top:18px}
+  .formcard{position:relative}
+  .grid{display:grid;gap:14px}
+  @media(min-width:640px){.grid.cols3{grid-template-columns:1.2fr .8fr 1fr}}
+  label{font-weight:600;display:block;margin-bottom:5px}
+  select,input[type=number],input[type=text]{width:100%;padding:10px 12px;border-radius:12px;
+    border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
+  select:focus,input:focus{outline:2px solid var(--green2);outline-offset:1px}
+  .hint{font-size:.88rem;color:var(--muted);margin-top:4px}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  .btn{border:0;border-radius:999px;padding:12px 22px;font-weight:700;font-size:1.02rem}
+  .btn-primary{background:var(--marigold);color:#fff;flex:1;min-width:180px}
+  .btn-primary:disabled{opacity:.6;cursor:wait}
+  .btn-ghost{background:var(--leaf);color:var(--ink)}
+  .btn-voice{background:var(--green2);color:#fff}
+  .btn-voice.listening{background:var(--red);animation:pulse 1.2s infinite}
+  @keyframes pulse{50%{opacity:.65}}
+  @media(prefers-reduced-motion:reduce){.btn-voice.listening{animation:none}html{scroll-behavior:auto}}
+
+  details.assump{margin-top:16px;border-top:1px dashed var(--line);padding-top:12px}
+  details.assump summary{font-weight:700;cursor:pointer;padding:8px 0;min-height:40px}
+  .assump .grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:8px}
+  .distgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px}
+
+  h2.sec{font-size:1.45rem;margin:30px 0 4px}
+  .secsub{color:var(--muted);margin:0 0 6px}
+  .explain{background:var(--marigold-soft);border:1px solid var(--marigold);
+    border-radius:16px;padding:16px 18px;margin-top:16px;font-size:1.05rem}
+  .explain b{color:var(--ink)}
+
+  .mandi{background:var(--surface);border:1px solid var(--line);border-radius:18px;
+    box-shadow:var(--shadow);padding:18px;margin-top:14px}
+  .mandi.best{border:2px solid var(--green2)}
+  .mhead{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+  .rank{flex:none;width:42px;height:42px;border-radius:50%;background:var(--leaf);
+    display:grid;place-items:center;font-family:"Baloo 2";font-weight:800;font-size:1.15rem}
+  .best .rank{background:var(--green2);color:#fff}
+  .mname{flex:1;min-width:160px}
+  .mname h3{margin:0;font-size:1.3rem}
+  .mname .sub{color:var(--muted);font-size:.92rem}
+  .net{text-align:right}
+  .net .amt{font-family:"Baloo 2";font-weight:800;font-size:1.55rem;color:var(--green2)}
+  .net .per{color:var(--muted);font-size:.9rem}
+  .badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .badge{font-size:.82rem;font-weight:700;border-radius:999px;padding:3px 11px}
+  .b-live{background:var(--live-bg);color:var(--live)}
+  .b-demo{background:var(--amber-bg);color:var(--amber)}
+  .b-stale{background:var(--amber-bg);color:var(--amber)}
+  .b-old{background:var(--red-bg);color:var(--red)}
+  .b-best{background:var(--green2);color:#fff}
+  .breakdown{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px;
+    display:grid;gap:4px;font-size:.98rem}
+  .breakdown .row{display:flex;justify-content:space-between;gap:14px}
+  .breakdown .row span:first-child{color:var(--muted)}
+  .breakdown .row.total{font-weight:700;border-top:1px solid var(--line);padding-top:6px;margin-top:4px}
+  .src{font-size:.85rem;color:var(--muted);margin-top:10px}
+
+  .lots{display:grid;gap:12px;margin-top:14px}
+  @media(min-width:640px){.lots{grid-template-columns:1fr 1fr}}
+  .lot{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--surface)}
+  .lot h3{margin:0 0 2px;font-size:1.1rem}
+  .lot p{margin:2px 0;color:var(--muted);font-size:.95rem}
+  .lot .save{color:var(--green2);font-weight:700}
+  .saved{margin-top:12px;display:grid;gap:10px}
+  .saved .item{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--leaf)}
+  .empty{color:var(--muted);margin-top:10px}
+  footer{margin-top:36px;color:var(--muted);font-size:.92rem;border-top:1px solid var(--line);padding-top:16px}
+  footer a{color:var(--green2)}
+  .spin{display:inline-block;width:16px;height:16px;border:3px solid rgba(255,255,255,.4);
+    border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-3px;margin-right:8px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="toprow">
+      <div class="brand">Mandi<span>Mitra</span> AI 🌾</div>
+      <div class="langtoggle" role="group" aria-label="Language / भाषा">
+        <button id="langHi" aria-pressed="true">हिन्दी</button>
+        <button id="langEn" aria-pressed="false">English</button>
+      </div>
+    </div>
+    <h1 data-i="tagline"></h1>
+    <p data-i="intro"></p>
+    <div class="livebar"><span class="dot" id="liveDot"></span><span id="liveStatus"></span></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card formcard" aria-label="form">
+    <div class="grid cols3">
+      <div>
+        <label for="crop" data-i="crop"></label>
+        <select id="crop"></select>
+      </div>
+      <div>
+        <label for="qty" data-i="qty"></label>
+        <input id="qty" type="number" min="1" max="500" step="1" value="10" inputmode="numeric">
+      </div>
+      <div>
+        <label for="village" data-i="village"></label>
+        <select id="village"></select>
+        <div class="hint" data-i="villageHint"></div>
+      </div>
+    </div>
+
+    <details class="assump" id="assump">
+      <summary data-i="assumpTitle"></summary>
+      <div class="grid">
+        <div><label for="vehRate" data-i="vehRate"></label>
+          <input id="vehRate" type="number" min="0" step="1" value="28"></div>
+        <div><label for="handling" data-i="handling"></label>
+          <input id="handling" type="number" min="0" step="1" value="30"></div>
+        <div><label for="commission" data-i="commission"></label>
+          <input id="commission" type="number" min="0" max="10" step="0.1" value="1.5"></div>
+      </div>
+      <label style="margin-top:14px" data-i="distTitle"></label>
+      <div class="distgrid" id="distGrid"></div>
+      <p class="hint" data-i="assumpHint"></p>
+    </details>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="go"></button>
+      <button class="btn btn-voice" id="voice"></button>
+    </div>
+    <p class="hint" id="voiceMsg" role="status"></p>
+  </section>
+
+  <section id="results" aria-live="polite"></section>
+
+  <h2 class="sec" data-i="shareTitle"></h2>
+  <p class="secsub" data-i="shareSub"></p>
+  <div class="lots" id="lots"></div>
+  <section class="card">
+    <h3 style="margin-top:0" data-i="joinTitle"></h3>
+    <div class="grid cols3">
+      <div><label for="joinName" data-i="joinName"></label>
+        <input id="joinName" type="text" autocomplete="name"></div>
+      <div><label for="joinQty" data-i="qty"></label>
+        <input id="joinQty" type="number" min="1" max="500" value="8" inputmode="numeric"></div>
+      <div><label for="joinVillage" data-i="village"></label>
+        <select id="joinVillage"></select></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-ghost" id="joinBtn"></button>
+    </div>
+    <p class="hint" data-i="joinHint"></p>
+    <div id="joinMsg" role="status"></div>
+  </section>
+
+  <h2 class="sec" data-i="savedTitle"></h2>
+  <div class="saved" id="savedList"></div>
+  <p class="empty" id="savedEmpty" data-i="savedEmpty"></p>
+
+  <footer>
+    <p data-i="sourceNote"></p>
+    <p data-i="advisory"></p>
+    <p>MandiMitra AI · Brij Sharma · Adaptics 2026</p>
+  </footer>
+</main>
+
+<script>
+"use strict";
+var API = "https://mandi-api.onrender.com/v1/prices";
+
+var CROPS = [
+  {id:"Wheat", hi:"गेहूँ", en:"Wheat", demo:2550, keys:["गेहूँ","गेहू","wheat"]},
+  {id:"Paddy(Common)", hi:"धान", en:"Paddy", demo:2200, keys:["धान","paddy","rice"]},
+  {id:"Maize", hi:"मक्का", en:"Maize", demo:2400, keys:["मक्का","मकई","maize","corn"]},
+  {id:"Potato", hi:"आलू", en:"Potato", demo:650, keys:["आलू","potato"]},
+  {id:"Onion", hi:"प्याज़", en:"Onion", demo:2400, keys:["प्याज़","प्याज","onion"]},
+  {id:"Mustard", hi:"सरसों", en:"Mustard", demo:6500, keys:["सरसों","सरसो","mustard"]},
+  {id:"Bajra(Pearl Millet/Cumbu)", hi:"बाजरा", en:"Bajra (pearl millet)", demo:2500, keys:["बाजरा","bajra"]},
+  {id:"Groundnut", hi:"मूंगफली", en:"Groundnut", demo:6200, keys:["मूंगफली","मूँगफली","groundnut","peanut"]}
+];
+
+/* market = exact AGMARKNET market name in the feed; null = no live record in feed */
+var MANDIS = [
+  {id:"bareilly", hi:"बरेली मंडी", en:"Bareilly Mandi", market:"Bareilly APMC", demoFactor:1.00},
+  {id:"rampur", hi:"रामपुर मंडी", en:"Rampur Mandi", market:"Rampur APMC", demoFactor:0.98},
+  {id:"moradabad", hi:"मुरादाबाद मंडी", en:"Moradabad Mandi", market:null, demoFactor:1.03},
+  {id:"shahjahanpur", hi:"शाहजहाँपुर मंडी", en:"Shahjahanpur Mandi", market:"Shahjahanpur APMC", demoFactor:1.01},
+  {id:"pilibhit", hi:"पीलीभीत मंडी", en:"Pilibhit Mandi", market:"Pilibhit APMC", demoFactor:0.99}
+];
+
+/* approximate road distances (km), editable in assumptions */
+var VILLAGES = [
+  {id:"baheri", hi:"बहेड़ी", en:"Baheri", dist:{bareilly:48,rampur:55,moradabad:95,shahjahanpur:125,pilibhit:65}},
+  {id:"nawabganj", hi:"नवाबगंज", en:"Nawabganj", dist:{bareilly:32,rampur:85,moradabad:125,shahjahanpur:95,pilibhit:38}},
+  {id:"faridpur", hi:"फरीदपुर", en:"Faridpur", dist:{bareilly:25,rampur:95,moradabad:135,shahjahanpur:55,pilibhit:75}},
+  {id:"mirganj", hi:"मीरगंज", en:"Mirganj", dist:{bareilly:38,rampur:38,moradabad:70,shahjahanpur:115,pilibhit:85}},
+  {id:"richha", hi:"रिछा", en:"Richha", dist:{bareilly:35,rampur:70,moradabad:110,shahjahanpur:110,pilibhit:45}}
+];
+
+var T = {
+hi:{
+  tagline:"भाव जानो। खर्च गिनो। भरोसे से चुनो।",
+  intro:"मंडी का सबसे ऊँचा भाव ही आपकी कमाई नहीं है। MandiMitra आपकी फसल, मात्रा और गाँव के हिसाब से 5 नज़दीकी मंडियों को ढुलाई, संभलाई और कमीशन घटाकर मिलने वाली अनुमानित शुद्ध कमाई के क्रम में रखता है।",
+  crop:"फसल", qty:"मात्रा (क्विंटल)", village:"आपका गाँव",
+  villageHint:"दूरी अनुमानित है — नीचे बदल सकते हैं।",
+  assumpTitle:"खर्च के अनुमान बदलें (पारदर्शी हिसाब)",
+  vehRate:"वाहन किराया (₹ प्रति किमी)", handling:"संभलाई / उतराई (₹ प्रति क्विंटल)",
+  commission:"कमीशन व मंडी शुल्क (%)", distTitle:"हर मंडी की दूरी (किमी)",
+  assumpHint:"ये अनुमान आप या आपका FPO बदल सकता है — क्रम तुरंत बदल जाएगा। हिसाब में कुछ छिपा नहीं है।",
+  go:"मंडियाँ तुलना करें", loading:"लाइव भाव ला रहे हैं…", voice:"🎤 बोलकर बताएँ",
+  voiceHint:"जैसे बोलें: “दस क्विंटल गेहूँ”",
+  voiceUnsupported:"इस ब्राउज़र में आवाज़ की सुविधा नहीं है — कृपया लिखकर चुनें।",
+  voiceListening:"सुन रहे हैं… बोलिए", voiceFail:"आवाज़ समझ नहीं आई, फिर से कोशिश करें या लिखकर चुनें।",
+  liveChecking:"लाइव भाव की जाँच हो रही है…",
+  liveOn:"लाइव भाव जुड़ा है — AGMARKNET (सरकारी) दैनिक भाव, Mandi Price API के माध्यम से। यह रोज़ का भाव है, हर मिनट का नहीं।",
+  liveOff:"लाइव भाव अभी नहीं मिल पाया — नीचे डेमो भाव साफ़ तौर पर चिह्नित हैं।",
+  resultsTitle:"आपके लिए मंडियों का क्रम",
+  resultsSub:"शुद्ध कमाई के हिसाब से — सबसे ज़्यादा कमाई सबसे ऊपर।",
+  best:"सबसे अच्छी पसंद", live:"● लाइव भाव", demo:"डेमो भाव",
+  stale:"पुराना भाव", veryStale:"बहुत पुराना भाव — सावधानी से देखें",
+  kmAway:"किमी दूर", headline:"मंडी भाव (मोडल)", gross:"कुल बिक्री (अनुमान)",
+  transport:"ढुलाई", handlingRow:"संभलाई", commissionRow:"कमीशन व शुल्क",
+  netTotal:"अनुमानित शुद्ध कमाई", perQ:"प्रति क्विंटल",
+  srcLive:"स्रोत: AGMARKNET दैनिक भाव (Mandi Price API) · आगमन तिथि",
+  srcDemo:"इस मंडी/फसल का लाइव रिकॉर्ड नहीं मिला, इसलिए डेमो भाव दिखाया गया है — इसे असली भाव न समझें।",
+  range:"भाव सीमा", variety:"किस्म",
+  savePlan:"यह योजना सहेजें", savedMsg:"योजना सहेज ली गई (केवल इसी सत्र में)।",
+  listen:"🔊 परिणाम सुनें", shareWa:"WhatsApp पर भेजें",
+  shareTitle:"FPO / समूह के साथ साझा ढुलाई",
+  shareSub:"छोटी मात्रा अकेले ले जाने पर ढुलाई महँगी पड़ती है। पास के किसानों के साथ एक वाहन साझा करें — शामिल होना पूरी तरह आपकी मर्ज़ी है, बिक्री आप खुद स्वतंत्र रूप से करते हैं। नीचे के समूह उदाहरण (डेमो) हैं।",
+  joinTitle:"साझा ढुलाई में रुचि दर्ज करें", joinName:"आपका नाम (वैकल्पिक)",
+  joinBtn:"रुचि दर्ज करें", joinHint:"यह जानकारी केवल इसी पेज पर दिखती है, कहीं भेजी नहीं जाती। असली पायलट में यह FPO के पास जाएगी — केवल आपकी अनुमति से।",
+  joinDone:"धन्यवाद! आपकी रुचि दर्ज हो गई है (डेमो)।",
+  lotDemo:"उदाहरण समूह (डेमो)", lotGoing:"जा रहे हैं", lotFarmers:"किसान", lotTotal:"कुल",
+  lotSave:"अकेले जाने की तुलना में अनुमानित ढुलाई बचत",
+  savedTitle:"सहेजी गई योजनाएँ", savedEmpty:"अभी कोई योजना सहेजी नहीं गई है। परिणाम में “यह योजना सहेजें” दबाएँ।",
+  sourceNote:"भाव का स्रोत: भारत सरकार के AGMARKNET दैनिक मंडी भाव, Mandi Price API (mandi-api.onrender.com) के माध्यम से, हर बार पेज खुलने पर ताज़ा लाए जाते हैं। जहाँ लाइव रिकॉर्ड नहीं है, वहाँ डेमो भाव स्पष्ट रूप से चिह्नित है।",
+  advisory:"यह अनुमान सलाह के लिए है, बिक्री के भाव की गारंटी नहीं। जाने से पहले भाव की तिथि ज़रूर देखें — पुराने भाव पर चेतावनी दिखाई जाती है। अंतिम निर्णय हमेशा किसान का है।",
+  explainBest:"सबसे अच्छी पसंद:",
+  explainHeadlineDiff:function(best,head,diff){return "हालाँकि सबसे ऊँचा भाव "+head+" में है, खर्च घटाने के बाद "+best+" से आपको लगभग ₹"+diff+" ज़्यादा मिलेंगे।"},
+  explainHeadlineSame:function(best){return best+" में भाव भी सबसे ऊँचा है और खर्च के बाद कमाई भी सबसे ज़्यादा।"},
+  explainVsNearest:function(near,diff){return "सबसे नज़दीकी मंडी ("+near+") की तुलना में यह लगभग ₹"+diff+" का फ़ायदा है।"},
+  explainNearestBest:function(best){return best+" आपकी सबसे नज़दीकी मंडी भी है — कम ढुलाई ही यहाँ सबसे बड़ी बचत है।"},
+  explainStale:"ध्यान दें: कुछ भाव पुराने हैं (चेतावनी देखें) — जाने से पहले ताज़ा भाव की पुष्टि कर लें।",
+  planText:function(crop,qty,village,mandi,net){return "MandiMitra योजना: "+qty+" क्विंटल "+crop+", गाँव "+village+" → "+mandi+", अनुमानित शुद्ध कमाई ₹"+net+"। (अनुमान, गारंटी नहीं)"}
+},
+en:{
+  tagline:"Know the price. Count the cost. Choose with confidence.",
+  intro:"The highest headline rate is not what you earn. MandiMitra ranks 5 nearby mandis by estimated net return for your crop, quantity and village — after transport, handling and commission.",
+  crop:"Crop", qty:"Quantity (quintals)", village:"Your village",
+  villageHint:"Distances are approximate — you can edit them below.",
+  assumpTitle:"Edit cost assumptions (transparent maths)",
+  vehRate:"Vehicle hire (₹ per km)", handling:"Handling / unloading (₹ per quintal)",
+  commission:"Commission & mandi fee (%)", distTitle:"Distance to each mandi (km)",
+  assumpHint:"You or your FPO can change these estimates — the ranking updates instantly. Nothing is hidden in the calculation.",
+  go:"Compare mandis", loading:"Fetching live prices…", voice:"🎤 Speak instead",
+  voiceHint:"Try saying: “ten quintals wheat” (Hindi works too)",
+  voiceUnsupported:"Voice input isn't available in this browser — please type instead.",
+  voiceListening:"Listening… please speak", voiceFail:"Couldn't understand that — try again or type instead.",
+  liveChecking:"Checking live prices…",
+  liveOn:"Live prices connected — official AGMARKNET daily prices via the Mandi Price API. These are daily rates, not real-time.",
+  liveOff:"Live prices couldn't be fetched right now — demo prices below are clearly labelled.",
+  resultsTitle:"Mandis ranked for you",
+  resultsSub:"By estimated net return — highest earnings first.",
+  best:"Best choice", live:"● Live price", demo:"Demo price",
+  stale:"Stale price", veryStale:"Very old price — treat with caution",
+  kmAway:"km away", headline:"Mandi price (modal)", gross:"Gross sale (est.)",
+  transport:"Transport", handlingRow:"Handling", commissionRow:"Commission & fee",
+  netTotal:"Estimated net return", perQ:"per quintal",
+  srcLive:"Source: AGMARKNET daily price (via Mandi Price API) · arrival date",
+  srcDemo:"No live record found for this mandi/crop, so a demo price is shown — do not treat it as a real rate.",
+  range:"Price range", variety:"Variety",
+  savePlan:"Save this plan", savedMsg:"Plan saved (this session only).",
+  listen:"🔊 Listen to result", shareWa:"Send on WhatsApp",
+  shareTitle:"Shared load with your FPO / group",
+  shareSub:"Carrying a small lot alone makes transport expensive. Share one vehicle with nearby farmers — joining is entirely your choice, and you always sell independently. The groups below are demo examples.",
+  joinTitle:"Register interest in a shared load", joinName:"Your name (optional)",
+  joinBtn:"Register interest", joinHint:"This stays on this page only and is sent nowhere. In a real pilot it would go to your FPO — only with your permission.",
+  joinDone:"Thank you! Your interest is registered (demo).",
+  lotDemo:"Example group (demo)", lotGoing:"heading to", lotFarmers:"farmers", lotTotal:"total",
+  lotSave:"Estimated transport saving vs going alone",
+  savedTitle:"Saved plans", savedEmpty:"No plans saved yet. Tap “Save this plan” in the results.",
+  sourceNote:"Price source: Government of India AGMARKNET daily mandi prices via the Mandi Price API (mandi-api.onrender.com), fetched fresh each time this page opens. Where no live record exists, the demo price is clearly labelled.",
+  advisory:"Estimates are advisory, never a guaranteed sale price. Always check the price date before travelling — stale prices are flagged, not hidden. The final decision is always the farmer's.",
+  explainBest:"Best choice:",
+  explainHeadlineDiff:function(best,head,diff){return "Although the highest headline rate is at "+head+", after costs "+best+" leaves you about ₹"+diff+" more."},
+  explainHeadlineSame:function(best){return best+" has both the highest rate and the highest net return after costs."},
+  explainVsNearest:function(near,diff){return "Versus the nearest mandi ("+near+"), that's about ₹"+diff+" extra."},
+  explainNearestBest:function(best){return best+" is also your nearest mandi — lower transport is the biggest saving here."},
+  explainStale:"Note: some prices are old (see warnings) — confirm the fresh rate before travelling.",
+  planText:function(crop,qty,village,mandi,net){return "MandiMitra plan: "+qty+" quintals "+crop+", village "+village+" → "+mandi+", estimated net return ₹"+net+". (Estimate, not a guarantee)"}
+}};
+
+var lang = "hi";
+var liveRecords = {};   /* market name -> array of records */
+var liveOk = false;
+var lastRanking = null;
+var savedPlans = [];
+var joinedLots = [];
+
+var DEMO_LOTS = [
+  {village:"baheri", mandi:"bareilly", farmers:4, qty:38, crop:"Wheat"},
+  {village:"mirganj", mandi:"rampur", farmers:3, qty:26, crop:"Wheat"},
+  {village:"nawabganj", mandi:"pilibhit", farmers:5, qty:44, crop:"Paddy(Common)"}
+];
+
+function $(id){return document.getElementById(id)}
+function t(k){return T[lang][k]}
+function fmt(n){return Math.round(n).toLocaleString("en-IN")}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function cropObj(){return CROPS.filter(function(c){return c.id===$("crop").value})[0]||CROPS[0]}
+function villageObj(){return VILLAGES.filter(function(v){return v.id===$("village").value})[0]||VILLAGES[0]}
+function mandiName(m){return lang==="hi"?m.hi:m.en}
+function cropName(c){return lang==="hi"?c.hi:c.en}
+function villageName(v){return lang==="hi"?v.hi:v.en}
+
+function buildSelects(){
+  var cs=$("crop"), cur=cs.value;
+  cs.innerHTML=CROPS.map(function(c){return '<option value="'+c.id+'">'+cropName(c)+"</option>"}).join("");
+  if(cur)cs.value=cur;
+  [$("village"),$("joinVillage")].forEach(function(sel){
+    var v=sel.value;
+    sel.innerHTML=VILLAGES.map(function(x){return '<option value="'+x.id+'">'+villageName(x)+"</option>"}).join("");
+    if(v)sel.value=v;
+  });
+  $("distGrid").innerHTML=MANDIS.map(function(m){
+    return '<div><label for="dist-'+m.id+'">'+mandiName(m)+'</label>'+
+      '<input id="dist-'+m.id+'" type="number" min="1" max="400" step="1"></div>';
+  }).join("");
+  MANDIS.forEach(function(m){
+    $("dist-"+m.id).addEventListener("input",function(){if(lastRanking)render()});
+  });
+  applyVillageDistances();
+}
+function applyVillageDistances(){
+  var v=villageObj();
+  MANDIS.forEach(function(m){var el=$("dist-"+m.id); if(el)el.value=v.dist[m.id]});
+}
+function distanceOf(m){
+  var el=$("dist-"+m.id), n=el?parseFloat(el.value):NaN;
+  return isNaN(n)||n<0?villageObj().dist[m.id]:n;
+}
+
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i]").forEach(function(el){
+    var v=t(el.getAttribute("data-i")); if(typeof v==="string")el.textContent=v;
+  });
+  $("langHi").setAttribute("aria-pressed", lang==="hi");
+  $("langEn").setAttribute("aria-pressed", lang==="en");
+  $("go").textContent=t("go");
+  $("voice").textContent=t("voice");
+  $("joinBtn").textContent=t("joinBtn");
+  $("voiceMsg").textContent=t("voiceHint");
+  buildSelects();
+  updateLiveStatus();
+  renderLots(); renderSaved();
+  if(lastRanking)render();
+}
+function updateLiveStatus(){
+  $("liveDot").className="dot"+(liveOk?" on":"");
+  $("liveStatus").textContent = liveOk?t("liveOn"):(liveRecords._tried?t("liveOff"):t("liveChecking"));
+}
+
+function fetchJSON(url){
+  return fetch(url).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()});
+}
+function fetchLive(cropId){
+  var jobs=MANDIS.filter(function(m){return m.market}).map(function(m){
+    var url=API+"?state="+encodeURIComponent("Uttar Pradesh")+"&market="+encodeURIComponent(m.market);
+    return fetchJSON(url).then(function(d){
+      liveRecords[m.market]=(d.data||[]);
+    }).catch(function(){ liveRecords[m.market]=liveRecords[m.market]||[]; });
+  });
+  /* statewide commodity query widens coverage for the same markets */
+  jobs.push(fetchJSON(API+"?state="+encodeURIComponent("Uttar Pradesh")+"&commodity="+encodeURIComponent(cropId))
+    .then(function(d){
+      (d.data||[]).forEach(function(r){
+        if(!liveRecords[r.market])liveRecords[r.market]=[];
+        if(!liveRecords[r.market].some(function(x){return x.id===r.id}))liveRecords[r.market].push(r);
+      });
+    }).catch(function(){}));
+  return Promise.all(jobs).then(function(){
+    liveRecords._tried=true;
+    liveOk=MANDIS.some(function(m){return m.market&&(liveRecords[m.market]||[]).length>0});
+    updateLiveStatus();
+  });
+}
+
+function priceFor(mandi,crop){
+  if(mandi.market){
+    var rows=(liveRecords[mandi.market]||[]).filter(function(r){return r.commodity===crop.id});
+    if(rows.length){
+      rows.sort(function(a,b){return a.arrival_date<b.arrival_date?1:-1});
+      var r=rows[0];
+      return {price:r.modal_price,min:r.min_price,max:r.max_price,date:r.arrival_date,
+              variety:r.variety,live:true};
+    }
+  }
+  return {price:Math.round(crop.demo*mandi.demoFactor),live:false};
+}
+function ageDays(dateStr){
+  var d=new Date(dateStr+"T00:00:00"), now=new Date();
+  return Math.floor((now-d)/86400000);
+}
+
+function compute(){
+  var crop=cropObj(), qty=Math.max(1,parseFloat($("qty").value)||1);
+  var veh=parseFloat($("vehRate").value)||0,
+      hand=parseFloat($("handling").value)||0,
+      comm=(parseFloat($("commission").value)||0)/100;
+  var rows=MANDIS.map(function(m){
+    var p=priceFor(m,crop), dist=distanceOf(m);
+    var gross=p.price*qty, transport=veh*dist, handling=hand*qty, commission=gross*comm;
+    var net=gross-transport-handling-commission;
+    return {mandi:m,p:p,dist:dist,gross:gross,transport:transport,handling:handling,
+            commission:commission,net:net,netPerQ:net/qty};
+  });
+  rows.sort(function(a,b){return b.net-a.net});
+  lastRanking={crop:crop,qty:qty,village:villageObj(),rows:rows};
+  return lastRanking;
+}
+
+function explainHTML(r){
+  var best=r.rows[0];
+  var headline=r.rows.slice().sort(function(a,b){return b.p.price-a.p.price})[0];
+  var nearest=r.rows.slice().sort(function(a,b){return a.dist-b.dist})[0];
+  var parts=["<b>"+t("explainBest")+" "+mandiName(best.mandi)+"</b> — ₹"+fmt(best.net)+" ("+r.qty+" "+(lang==="hi"?"क्विंटल":"quintals")+", ₹"+fmt(best.netPerQ)+"/"+(lang==="hi"?"क्विंटल":"quintal")+")."];
+  if(headline.mandi.id!==best.mandi.id)
+    parts.push(t("explainHeadlineDiff")(mandiName(best.mandi),mandiName(headline.mandi),fmt(best.net-headline.net)));
+  else parts.push(t("explainHeadlineSame")(mandiName(best.mandi)));
+  if(nearest.mandi.id===best.mandi.id) parts.push(t("explainNearestBest")(mandiName(best.mandi)));
+  else if(best.net>nearest.net) parts.push(t("explainVsNearest")(mandiName(nearest.mandi),fmt(best.net-nearest.net)));
+  if(r.rows.some(function(x){return x.p.live&&ageDays(x.p.date)>3})) parts.push(t("explainStale"));
+  return parts.join(" ");
+}
+
+function render(){
+  var r=compute(), best=r.rows[0];
+  var html='<h2 class="sec">'+t("resultsTitle")+'</h2><p class="secsub">'+t("resultsSub")+
+    " · "+cropName(r.crop)+", "+r.qty+" "+(lang==="hi"?"क्विंटल":"quintals")+", "+villageName(r.village)+"</p>";
+  html+='<div class="explain">'+explainHTML(r)+"</div>";
+  html+='<div class="actions"><button class="btn btn-ghost" id="listenBtn">'+t("listen")+
+        '</button><button class="btn btn-ghost" id="saveBtn">'+t("savePlan")+
+        '</button><a class="btn btn-ghost" style="text-decoration:none;display:inline-flex;align-items:center" target="_blank" rel="noopener" href="https://wa.me/?text='+
+        encodeURIComponent(t("planText")(cropName(r.crop),r.qty,villageName(r.village),mandiName(best.mandi),fmt(best.net)))+'">'+t("shareWa")+"</a></div>";
+  r.rows.forEach(function(row,i){
+    var p=row.p, badges="";
+    if(i===0)badges+='<span class="badge b-best">★ '+t("best")+"</span>";
+    if(p.live){
+      badges+='<span class="badge b-live">'+t("live")+" · "+esc(p.date)+"</span>";
+      var age=ageDays(p.date);
+      if(age>14)badges+='<span class="badge b-old">⚠ '+t("veryStale")+" ("+age+" "+(lang==="hi"?"दिन":"days")+')</span>';
+      else if(age>3)badges+='<span class="badge b-stale">⚠ '+t("stale")+" ("+age+" "+(lang==="hi"?"दिन":"days")+')</span>';
+    } else badges+='<span class="badge b-demo">'+t("demo")+"</span>";
+    var src=p.live
+      ? t("srcLive")+" "+esc(p.date)+" · "+t("range")+" ₹"+fmt(p.min)+"–₹"+fmt(p.max)+(p.variety?" · "+t("variety")+": "+esc(p.variety):"")
+      : t("srcDemo");
+    html+='<article class="mandi'+(i===0?" best":"")+'">'+
+      '<div class="mhead"><div class="rank">'+(i+1)+'</div>'+
+      '<div class="mname"><h3>'+mandiName(row.mandi)+'</h3><div class="sub">'+row.dist+" "+t("kmAway")+"</div></div>"+
+      '<div class="net"><div class="amt">₹'+fmt(row.net)+'</div><div class="per">₹'+fmt(row.netPerQ)+" "+t("perQ")+"</div></div></div>"+
+      '<div class="badges">'+badges+"</div>"+
+      '<div class="breakdown">'+
+      '<div class="row"><span>'+t("headline")+'</span><span>₹'+fmt(p.price)+"/"+(lang==="hi"?"क्विंटल":"quintal")+"</span></div>"+
+      '<div class="row"><span>'+t("gross")+'</span><span>₹'+fmt(row.gross)+"</span></div>"+
+      '<div class="row"><span>'+t("transport")+" ("+row.dist+" km)</span><span>− ₹"+fmt(row.transport)+"</span></div>"+
+      '<div class="row"><span>'+t("handlingRow")+'</span><span>− ₹'+fmt(row.handling)+"</span></div>"+
+      '<div class="row"><span>'+t("commissionRow")+'</span><span>− ₹'+fmt(row.commission)+"</span></div>"+
+      '<div class="row total"><span>'+t("netTotal")+'</span><span>₹'+fmt(row.net)+"</span></div>"+
+      "</div><p class=\"src\">"+src+"</p></article>";
+  });
+  $("results").innerHTML=html;
+  $("saveBtn").addEventListener("click",function(){
+    savedPlans.unshift(t("planText")(cropName(r.crop),r.qty,villageName(r.village),mandiName(best.mandi),fmt(best.net)));
+    renderSaved();
+    this.textContent="✓ "+t("savedMsg");
+  });
+  $("listenBtn").addEventListener("click",function(){
+    if(!("speechSynthesis" in window))return;
+    speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(explainHTML(r).replace(/<[^>]+>/g,""));
+    u.lang=lang==="hi"?"hi-IN":"en-IN"; u.rate=0.95;
+    speechSynthesis.speak(u);
+  });
+}
+
+function renderLots(){
+  var veh=parseFloat($("vehRate").value)||28;
+  var lots=DEMO_LOTS.concat(joinedLots);
+  $("lots").innerHTML=lots.map(function(l){
+    var v=VILLAGES.filter(function(x){return x.id===l.village})[0];
+    var m=MANDIS.filter(function(x){return x.id===l.mandi})[0];
+    var c=CROPS.filter(function(x){return x.id===l.crop})[0]||CROPS[0];
+    var trip=veh*v.dist[m.id];
+    var soloShare=trip, sharedShare=trip*Math.min(1,(l.ownQty||8)/Math.max(l.qty,1));
+    var saving=Math.max(0,soloShare-sharedShare);
+    return '<div class="lot"><h3>'+villageName(v)+" → "+mandiName(m)+"</h3>"+
+      "<p>"+cropName(c)+" · "+l.farmers+" "+t("lotFarmers")+" · "+t("lotTotal")+" "+l.qty+" "+(lang==="hi"?"क्विंटल":"quintals")+"</p>"+
+      '<p class="save">'+t("lotSave")+": ≈ ₹"+fmt(saving)+"</p>"+
+      '<span class="badge '+(l.mine?"b-live":"b-demo")+'">'+(l.mine?t("joinDone"):t("lotDemo"))+"</span></div>";
+  }).join("");
+}
+function renderSaved(){
+  $("savedEmpty").style.display=savedPlans.length?"none":"block";
+  $("savedList").innerHTML=savedPlans.map(function(s){
+    return '<div class="item">'+s+"</div>"}).join("");
+}
+
+function run(){
+  var btn=$("go"); btn.disabled=true;
+  btn.innerHTML='<span class="spin"></span>'+t("loading");
+  fetchLive(cropObj().id).then(function(){
+    btn.disabled=false; btn.textContent=t("go");
+    render(); renderLots();
+  });
+}
+
+/* voice input */
+var HINDI_NUM={"एक":1,"दो":2,"तीन":3,"चार":4,"पाँच":5,"पांच":5,"छह":6,"छः":6,"सात":7,"आठ":8,"नौ":9,"दस":10,"ग्यारह":11,"बारह":12,"पंद्रह":15,"बीस":20,"पच्चीस":25,"तीस":30,"चालीस":40,"पचास":50,
+"one":1,"two":2,"three":3,"four":4,"five":5,"six":6,"seven":7,"eight":8,"nine":9,"ten":10,"fifteen":15,"twenty":20,"thirty":30,"forty":40,"fifty":50};
+function parseVoice(text){
+  var s=text.toLowerCase(), found=false;
+  CROPS.forEach(function(c){
+    if(c.keys.some(function(k){return s.indexOf(k.toLowerCase())>=0})){$("crop").value=c.id;found=true}
+  });
+  var m=s.match(/\d+/);
+  if(m){$("qty").value=m[0];found=true}
+  else Object.keys(HINDI_NUM).forEach(function(w){
+    if(s.indexOf(w)>=0){$("qty").value=HINDI_NUM[w];found=true}
+  });
+  VILLAGES.forEach(function(v){
+    if(s.indexOf(v.hi)>=0||s.indexOf(v.en.toLowerCase())>=0){$("village").value=v.id;applyVillageDistances();found=true}
+  });
+  return found;
+}
+$("voice").addEventListener("click",function(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){$("voiceMsg").textContent=t("voiceUnsupported");return}
+  var rec=new SR(); rec.lang=lang==="hi"?"hi-IN":"en-IN"; rec.interimResults=false;
+  var btn=this; btn.classList.add("listening"); $("voiceMsg").textContent=t("voiceListening");
+  rec.onresult=function(e){
+    var text=e.results[0][0].transcript;
+    $("voiceMsg").textContent="“"+text+"”";
+    if(parseVoice(text))run(); else $("voiceMsg").textContent=t("voiceFail")+" (“"+text+"”)";
+  };
+  rec.onerror=function(){$("voiceMsg").textContent=t("voiceFail")};
+  rec.onend=function(){btn.classList.remove("listening")};
+  rec.start();
+});
+
+$("go").addEventListener("click",run);
+$("crop").addEventListener("change",run);
+$("qty").addEventListener("input",function(){if(lastRanking)render()});
+["vehRate","handling","commission"].forEach(function(id){
+  $(id).addEventListener("input",function(){if(lastRanking){render();renderLots()}});
+});
+$("village").addEventListener("change",function(){applyVillageDistances();if(lastRanking)render()});
+$("langHi").addEventListener("click",function(){lang="hi";applyLang()});
+$("langEn").addEventListener("click",function(){lang="en";applyLang()});
+$("joinBtn").addEventListener("click",function(){
+  var q=Math.max(1,parseFloat($("joinQty").value)||1);
+  var vId=$("joinVillage").value;
+  var v=VILLAGES.filter(function(x){return x.id===vId})[0];
+  var nearest=MANDIS.slice().sort(function(a,b){return v.dist[a.id]-v.dist[b.id]})[0];
+  joinedLots.unshift({village:vId,mandi:nearest.id,farmers:1,qty:q,ownQty:q,
+                      crop:cropObj().id,mine:true});
+  renderLots();
+  $("joinMsg").innerHTML='<p class="hint">✓ '+t("joinDone")+"</p>";
+});
+
+applyLang();
+run();
+</script>
+</body>
+</html>
