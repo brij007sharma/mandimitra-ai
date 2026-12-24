@@ -8,6 +8,10 @@ A Hindi-first, voice-first assistant that helps a small farmer choose where to s
 
 Built solo by Brij Sharma for Adaptics 2026 (20–22 December 2026).
 
+🏆 **Top 30 out of 1,128 participants — Adaptics 2026 Open Innovation Hackathon (solo entry).**
+
+![MandiMitra AI — Top 30 out of 1,128 participants at Adaptics 2026](assets/mandimitra-top30-card.svg)
+
 ## The problem
 
 Most Indian operational holdings are small, so a higher quoted price at a farther mandi can still leave a farmer with less once travel and handling are counted. Existing price portals show rates; they do not answer the personal question: “Given my quantity and my village, where will I actually earn the most?”
